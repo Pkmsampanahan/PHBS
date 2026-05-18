@@ -721,7 +721,7 @@
 
             if (viewName === 'form') {
                 viewForm.classList.add('active-view');
-                btnForm.classList.add('active');
+                btnForm.add ? btnForm.classList.add('active') : btnForm.classList.add('active');
             } else if (viewName === 'laporan') {
                 viewLaporan.classList.add('active-view');
                 btnLaporan.classList.add('active');
@@ -810,6 +810,23 @@
                 namaElement.focus();
                 return; 
             }
+
+            // --- VALIDASI ANTI-DUPLIKASI (CEK DATA TERDUA KALI) ---
+            const isDuplicate = database.some((item, index) => {
+                if (editIndex !== -1 && index === editIndex) return false;
+                
+                return item.nama.toLowerCase() === nama.toLowerCase() && 
+                       item.desa === inputDesa.value && 
+                       item.rt === inputRt.value;
+            });
+
+            if (isDuplicate) {
+                alert(`Data Gagal Disimpan!\nSurvey atas nama "${nama}" di wilayah RT ${inputRt.value} Desa ${inputDesa.value} sudah ada di database/sheet.`);
+                namaElement.focus();
+                return;
+            }
+            // -----------------------------------------------------
+
             if (pekerjaanElement.value === "") {
                 alert("Pekerjaan belum dipilih!");
                 pekerjaanElement.focus();
@@ -857,56 +874,20 @@
                 berPhbs,
                 tdkPhbs,
                 desa: inputDesa.value,
-                rt: inputRt.value, // Menyimpan relasi RT
-                synced: false // Default status sinkronisasi lokal false
+                rt: inputRt.value,
+                synced: editIndex !== -1 ? database[editIndex].synced : false // Tetap false untuk entri data baru
             };
 
-            const btn = document.getElementById('btnSimpan');
-            btn.disabled = true;
-            btn.innerText = "Mengirim...";
-
-            if (typeof google !== 'undefined' && google.script && google.script.run) {
-                google.script.run.withSuccessHandler(function(response) {
-                    if (response.success) {
-                        dataEntry.synced = true;
-                        finalizeSave(dataEntry, editIndex);
-                        alert(response.message);
-                    } else {
-                        alert("Gagal menyimpan ke server: " + response.message + ". Data tersimpan secara lokal.");
-                        dataEntry.synced = false;
-                        finalizeSave(dataEntry, editIndex);
-                    }
-                }).withFailureHandler(function(err) {
-                    alert("Gagal terhubung ke App Script. Data disimpan lokal.");
+            // JIKA EDIT DATA: Jika data sebelumnya sudah sinkron, tanyakan apakah status ingin dikembalikan ke lokal
+            if (editIndex !== -1 && database[editIndex].synced) {
+                if (confirm("Anda mengubah data yang sudah terkirim ke cloud. Tandai data ini sebagai data lokal untuk dikirim ulang manual?")) {
                     dataEntry.synced = false;
-                    finalizeSave(dataEntry, editIndex);
-                }).simpanKeSheet(dataEntry, wilayah);
-            } else {
-                try {
-                    // Set timeout fetch agar tidak gantung saat offline total
-                    const controller = new AbortController();
-                    const timeoutId = setTimeout(() => controller.abort(), 6000);
-
-                    const response = await fetch(GAS_URL, {
-                        method: 'POST',
-                        mode: 'no-cors',
-                        cache: 'no-cache',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ data: dataEntry, wilayah: wilayah }),
-                        signal: controller.signal
-                    });
-                    clearTimeout(timeoutId);
-                    dataEntry.synced = true;
-                    finalizeSave(dataEntry, editIndex);
-                    alert("Data terkirim ke Server (URL GAS).");
-                } catch (error) {
-                    console.error("Fetch error:", error);
-                    alert("Gagal terhubung ke URL GAS. Data dimasukkan ke antrean Belum Terkirim.");
-                    dataEntry.synced = false;
-                    finalizeSave(dataEntry, editIndex);
                 }
-                btn.disabled = false;
             }
+
+            // MODIFIKASI UTAMA: Langsung simpan di lokal, tidak melakukan fetch otomatis ke cloud
+            finalizeSave(dataEntry, editIndex);
+            alert("Data berhasil disimpan di penyimpanan lokal. Silakan kirim manual melalui menu Rekapan Hasil.");
         }
 
         function finalizeSave(dataEntry, editIndex) {
@@ -914,7 +895,6 @@
             if (editIndex === -1) {
                 database.push(dataEntry);
             } else {
-                // Pertahankan status sinkron jika data lama di-edit dan status aslinya sudah true (kecuali diubah lagi)
                 database[editIndex] = dataEntry;
             }
             
@@ -952,7 +932,6 @@
             database.forEach((data, index) => {
                 if (data.berPhbs === 'Ya') countYa++;
                 
-                // Set badge untuk memperjelas status baris data laporan
                 const statusBadge = data.synced 
                     ? `<span class="badge badge-success">Terkirim</span>` 
                     : `<span class="badge badge-warning">Lokal</span>`;
@@ -986,7 +965,7 @@
             document.getElementById('statTidak').innerText = persenTidak + "%";
         }
 
-        // Fungsi Baru: Kirim data manual satu per satu dari antrean tabel rekapan
+        // Fungsi Manual: Kirim data manual satu per satu dari antrean tabel rekapan
         async function kirimDataManualSingle(index) {
             const dataEntry = database[index];
             const itemWilayah = {
@@ -1012,16 +991,24 @@
                         alert("Gagal sinkronisasi: " + response.message);
                         if(btn) { btn.disabled = false; btn.innerText = "Kirim"; }
                     }
+                }).withFailureHandler(function(err){
+                    alert("Koneksi gagal ke Google Apps Script.");
+                    if(btn) { btn.disabled = false; btn.innerText = "Kirim"; }
                 }).simpanKeSheet(dataEntry, itemWilayah);
             } else {
                 try {
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 8000);
+                    
                     await fetch(GAS_URL, {
                         method: 'POST',
                         mode: 'no-cors',
                         cache: 'no-cache',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ data: dataEntry, wilayah: itemWilayah })
+                        body: JSON.stringify({ data: dataEntry, wilayah: itemWilayah }),
+                        signal: controller.signal
                     });
+                    clearTimeout(timeoutId);
                     database[index].synced = true;
                     saveToLocal();
                     renderTable();
@@ -1034,7 +1021,7 @@
             }
         }
 
-        // Fungsi Baru: Mengirimkan seluruh antrean data lokal secara massal
+        // Fungsi Manual Massal: Mengirimkan seluruh antrean data lokal secara bersamaan
         async function singkronisasiManual() {
             const dataBelumTerkirim = database.filter(item => !item.synced);
             if (dataBelumTerkirim.length === 0) {
@@ -1060,20 +1047,25 @@
 
                     try {
                         if (typeof google !== 'undefined' && google.script && google.script.run) {
-                            await new Promise((resolve, reject) => {
+                            await new Promise((resolve) => {
                                 google.script.run.withSuccessHandler(res => {
-                                    if(res.success) { database[i].synced = true; suksesCount++; }
+                                    database[i].synced = true; 
+                                    suksesCount++;
                                     resolve();
-                                }).withFailureHandler(err => resolve()).simpanKeSheet(dataEntry, itemWilayah);
+                                }).withFailureHandler(() => resolve()).simpanKeSheet(dataEntry, itemWilayah);
                             });
                         } else {
+                            const controller = new AbortController();
+                            const timeoutId = setTimeout(() => controller.abort(), 5000);
                             await fetch(GAS_URL, {
                                 method: 'POST',
                                 mode: 'no-cors',
                                 cache: 'no-cache',
                                 headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ data: dataEntry, wilayah: itemWilayah })
+                                body: JSON.stringify({ data: dataEntry, wilayah: itemWilayah }),
+                                signal: controller.signal
                             });
+                            clearTimeout(timeoutId);
                             database[i].synced = true;
                             suksesCount++;
                         }
@@ -1093,7 +1085,6 @@
 
         // FUNGSI UTAMA HITUNG REKAPAN HASIL SURVEY
         function hitungRekapan() {
-            // list standar master data
             const daftarDesa = ["Sampanahan Hilir", "Sampanahan Hulu", "Suka Maju", "Banjarsari"];
             const namaIndikator = [
                 "Persalinan Faskes (I1)", "ASI Eksklusif (I2)", "Timbang Balita (I3)",
@@ -1102,7 +1093,7 @@
                 "Tidak Merokok di Rumah (I10)"
             ];
 
-            // Render List Antrean Belum Terkirim di Atas (Baru Tambahan)
+            // Render List Antrean Belum Terkirim di Atas
             const rekapBodyBelumTerkirim = document.getElementById('rekapBodyBelumTerkirim');
             rekapBodyBelumTerkirim.innerHTML = '';
             let nomorAntrean = 1;
@@ -1223,6 +1214,10 @@
             
             if (data.desa) {
                 document.getElementById('input_desa').value = data.desa;
+                updateWilayah();
+            }
+            if (data.rt) {
+                document.getElementById('input_rt').value = data.rt;
                 updateWilayah();
             }
 
