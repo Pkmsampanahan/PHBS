@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laporan Survey PHBS 2026</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #27ae60;
+            --danger-color: #e74c3c;
+            --bg-body: #f4f7f6;
+            --white: #ffffff;
+            --accent-color: #3498db;
+        }
+
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            margin: 20px; 
+            background-color: var(--bg-body); 
+            color: #333;
+        }
+
+        /* Dashboard Styling */
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+            max-width: 1100px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .stat-card {
+            background: var(--white);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            border-bottom: 4px solid var(--primary-color);
+        }
+
+        .stat-card h4 { margin: 0; font-size: 12px; color: #7f8c8d; text-transform: uppercase; }
+        .stat-card p { margin: 5px 0 0; font-size: 20px; font-weight: bold; color: var(--primary-color); }
+        .stat-card.success { border-bottom-color: var(--secondary-color); }
+        .stat-card.danger { border-bottom-color: var(--danger-color); }
+
+        /* Navigation Tab Views Styling */
+        .view-navigation {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 25px;
+            max-width: 1100px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .tab-btn {
+            padding: 12px 24px;
+            font-size: 14px;
+            font-weight: bold;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            background-color: #e2e2e2;
+            color: var(--primary-color);
+            transition: all 0.3s;
+        }
+
+        .tab-btn:hover {
+            opacity: 0.9;
+        }
+
+        .tab-btn.active {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        /* View Content Management */
+        .page-view {
+            display: none;
+        }
+
+        .page-view.active-view {
+            display: block;
+        }
+
+        /* Form Styling */
+        .form-container {
+            background: var(--white);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            margin-bottom: 40px;
+            max-width: 1100px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .form-container h3 {
+            margin-top: 0;
+            border-bottom: 2px solid var(--secondary-color);
+            padding-bottom: 10px;
+            color: var(--primary-color);
+        }
+
+        /* Accordion khusus untuk Wilayah */
+        .accordion-section {
+            border: 1px solid #eee;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .section-title-accordion {
+            cursor: pointer;
+            font-weight: bold;
+            background: #f8f9fa;
+            padding: 12px 15px;
+            margin: 0;
+            font-size: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background 0.3s;
+        }
+
+        .section-title-accordion:hover {
+            background: #f1f1f1;
+        }
+
+        .section-title-accordion::after {
+            content: '▼';
+            font-size: 10px;
+            transition: transform 0.3s;
+        }
+
+        .accordion-section.active .section-title-accordion::after {
+            transform: rotate(180deg);
+        }
+
+        .section-content-accordion {
+            display: none;
+            padding: 15px;
+            background: #fff;
+            border-top: 1px solid #eee;
+        }
+
+        .accordion-section.active .section-content-accordion {
+            display: block;
+        }
+
+        /* Styling Judul Section Statis */
+        .static-section-title {
+            font-weight: bold;
+            background: #f1f1f1;
+            padding: 8px 12px;
+            margin: 20px 0 15px 0;
+            border-radius: 4px;
+            font-size: 14px;
+            color: var(--primary-color);
+            border-left: 4px solid var(--secondary-color);
+        }
+
+        .grid-form {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .form-group { display: flex; flex-direction: column; }
+        .form-group label { font-size: 13px; font-weight: 600; margin-bottom: 5px; color: #555; }
+        .form-group input, .form-group select {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        .form-group input:read-only {
+            background-color: #f9f9f9;
+            color: #777;
+            cursor: not-allowed;
+        }
+
+        .btn-group { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 25px; }
+        .btn-submit { background-color: var(--secondary-color); color: white; flex: 2; }
+        .btn-export { background-color: #3498db; color: white; padding: 12px 20px; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; transition: opacity 0.3s; }
+        .btn-print { background-color: var(--primary-color); color: white; padding: 12px 20px; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; transition: opacity 0.3s; }
+        .btn-submit {
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: opacity 0.3s;
+        }
+        
+        /* Kontainer khusus untuk aksi cetak & ekspor di halaman laporan */
+        .header-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-bottom: 15px;
+            max-width: 1100px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        button:hover { opacity: 0.8; }
+        button:disabled { background-color: #ccc; cursor: not-allowed; }
+
+        /* Table Styling */
+        .header-info { 
+            margin-bottom: 20px; 
+            font-weight: bold; 
+            line-height: 1.6; 
+            background: var(--white);
+            padding: 15px;
+            border-radius: 8px;
+            max-width: 1100px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .header-info span { display: inline-block; width: 120px; }
+        .val-print { border-bottom: 1px dotted #333; min-width: 150px; display: inline-block; }
+        
+        .table-responsive {
+            overflow-x: auto;
+            background: var(--white);
+            padding: 10px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            max-width: 1100px;
+            margin-left: auto;
+            margin-right: auto;
+            margin-bottom: 30px;
+        }
+
+        table { width: 100%; border-collapse: collapse; font-size: 11px; }
+        th, td { border: 1px solid #444; padding: 6px; text-align: center; }
+        th { background-color: #e2e2e2; color: #2c3e50; }
+        .bg-blue { background-color: #d1ecf1; }
+        .bg-green { background-color: #d4edda; }
+        
+        tr:hover { background-color: #f9f9f9; }
+        .text-left { text-align: left; }
+
+        .btn-action { padding: 4px 8px; cursor: pointer; border: none; border-radius: 4px; color: white; font-size: 10px; margin: 2px; }
+        .btn-edit { background-color: #f39c12; }
+        .btn-delete { background-color: var(--danger-color); }
+
+        /* Styling Grid Rekapan */
+        .rekap-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 20px;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+        .rekap-container {
+            background: var(--white);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            margin-bottom: 20px;
+        }
+        .rekap-container h3 {
+            margin-top: 0;
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--accent-color);
+            padding-bottom: 8px;
+        }
+
+        @media print {
+            .form-container, .dashboard, .btn-action, .no-print, .view-navigation, .header-actions { display: none !important; }
+            .page-view { display: block !important; }
+            body { margin: 0; background: white; }
+            .table-responsive { box-shadow: none; overflow: visible; max-width: 100%; padding: 0; }
+            .header-info { box-shadow: none; padding: 0; max-width: 100%; }
+            .accordion-section { border: none; }
+            .section-content-accordion { display: none !important; }
+            .rekap-grid { grid-template-columns: 1fr; max-width: 100%; }
+            .rekap-container { box-shadow: none; padding: 0; margin-bottom: 40px; page-break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Dashboard Tetap Berada di Atas Semua Halaman View -->
+    <div class="dashboard">
+        <div class="stat-card">
+            <h4>Total KK Survey</h4>
+            <p id="statTotal">0</p>
+        </div>
+        <div class="stat-card success">
+            <h4>Ber-PHBS</h4>
+            <p id="statYa">0%</p>
+        </div>
+        <div class="stat-card danger">
+            <h4>Tidak Ber-PHBS</h4>
+            <p id="statTidak">0%</p>
+        </div>
+    </div>
+
+    <!-- Sistem Navigasi Tab Menu (View Separator) -->
+    <div class="view-navigation no-print">
+        <button class="tab-btn active" id="btnViewForm" onclick="switchView('form')">Input Data Baru</button>
+        <button class="tab-btn" id="btnViewLaporan" onclick="switchView('laporan')">Lihat Laporan Survey</button>
+        <button class="tab-btn" id="btnViewRekap" onclick="switchView('rekapan')">Rekapan Hasil</button>
+    </div>
+
+    <!-- VIEW HALAMAN 1: FORM INPUT DATA -->
+    <div id="viewForm" class="page-view active-view">
+        <div class="form-container">
+            <h3>Input Data Survey PHBS</h3>
+            <form id="phbsForm">
+                <input type="hidden" id="editIndex" value="-1">
+                
+                <div class="accordion-section active" id="wilayahAccordion">
+                    <div class="section-title-accordion" onclick="toggleAccordionWilayah()">Data Wilayah / Petugas</div>
+                    <div class="section-content-accordion">
+                        <div class="grid-form">
+                            <div class="form-group">
+                                <label>Desa</label>
+                                <select id="input_desa" onchange="updateWilayah()">
+                                    <option value="">-- Pilih Desa --</option>
+                                    <option value="Sampanahan Hilir">Sampanahan Hilir</option>
+                                    <option value="Sampanahan Hulu">Sampanahan Hulu</option>
+                                    <option value="Suka Maju">Suka Maju</option>
+                                    <option value="Banjarsari">Banjarsari</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>RT</label>
+                                <select id="input_rt" onchange="updateWilayah()">
+                                    <option value="">-- Pilih RT --</option>
+                                    <script>
+                                        for(let i=1; i<=20; i++){
+                                            document.write(`<option value="${i}">${i}</option>`);
+                                        }
+                                    </script>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Kecamatan</label>
+                                <input type="text" id="input_kec" value="Sampanahan" readonly oninput="updateWilayah()">
+                            </div>
+                            <div class="form-group">
+                                <label>Kabupaten</label>
+                                <input type="text" id="input_kab" value="Kotabaru" readonly oninput="updateWilayah()">
+                            </div>
+                            <div class="form-group">
+                                <label>Provinsi</label>
+                                <input type="text" id="input_prov" value="Kalimantan selatan" readonly oninput="updateWilayah()">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Identitas KK -->
+                <div class="static-section-title">Data Identitas KK</div>
+                <div class="grid-form">
+                    <div class="form-group">
+                        <label>Nama KK</label>
+                        <input type="text" id="nama_kk" placeholder="Nama Lengkap" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Jenis Kelamin</label>
+                        <select id="jk">
+                            <option value="L">Laki-laki</option>
+                            <option value="P">Perempuan</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Umur (Tahun)</label>
+                        <input type="number" id="umur" min="0" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label>Pekerjaan</label>
+                        <select id="pekerjaan">
+                            <option value="">-- Pilih Pekerjaan --</option>
+                            <option value="PNS">PNS</option>
+                            <option value="TNI/POLRI">TNI/POLRI</option>
+                            <option value="Karyawan Swasta">Karyawan Swasta</option>
+                            <option value="Wiraswasta">Wiraswasta</option>
+                            <option value="Petani/Pekebun">Petani/Pekebun</option>
+                            <option value="Nelayan">Nelayan</option>
+                            <option value="Buruh">Buruh</option>
+                            <option value="Lainnya">Lainnya</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Pendidikan</label>
+                        <select id="pendidikan">
+                            <option value="">-- Pilih Pendidikan --</option>
+                            <option value="SD">SD</option>
+                            <option value="SMP">SMP</option>
+                            <option value="SMA/SMK">SMA/SMK</option>
+                            <option value="D3">D3</option>
+                            <option value="S1">S1</option>
+                            <option value="S2">S2</option>
+                            <option value="S3">S3</option>
+                            <option value="Tidak Sekolah">Tidak Sekolah</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Penghasilan (Rp)</label>
+                        <select id="penghasilan">
+                            <option value="">-- Pilih Penghasilan --</option>
+                            <option value="< 1.000.000">< 1.000.000</option>
+                            <option value="1.000.000 - 3.000.000">1.000.000 - 3.000.000</option>
+                            <option value="3.000.000 - 5.000.000">3.000.000 - 5.000.000</option>
+                            <option value="> 5.000.000">> 5.000.000</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="static-section-title">Indikator Khusus Balita (0-59 Bulan)</div>
+                <div class="grid-form">
+                    <div class="form-group">
+                        <label>Persalinan Faskes</label>
+                        <select id="i1" onchange="handleBalitaAutoN()">
+                            <option value="" disabled selected hidden></option>
+                            <option value="V">Ya (V)</option>
+                            <option value="-">Tidak (-)</option>
+                            <option value="N">Tidak Punya Balita (N)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>ASI Eksklusif</label>
+                        <select id="i2">
+                            <option value="" disabled selected hidden></option>
+                            <option value="V">Ya (V)</option>
+                            <option value="-">Tidak (-)</option>
+                            <option value="N">Tidak Punya Balita (N)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Timbang Balita</label>
+                        <select id="i3">
+                            <option value="" disabled selected hidden></option>
+                            <option value="V">Ya (V)</option>
+                            <option value="-">Tidak (-)</option>
+                            <option value="N">Tidak Punya Balita (N)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="static-section-title">Indikator Umum</div>
+                <div class="grid-form">
+                    <div class="form-group">
+                        <label>Air Bersih (SAB)</label>
+                        <select id="i4">
+                            <option value="" disabled selected hidden></option>
+                            <option value="V">Ya (V)</option>
+                            <option value="-">Tidak (-)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Jaga Sehat (Jamban)</label>
+                        <select id="i5">
+                            <option value="" disabled selected hidden></option>
+                            <option value="V">Ya (V)</option>
+                            <option value="-">Tidak (-)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Cuci Tangan (CTPS)</label>
+                        <select id="i6">
+                            <option value="" disabled selected hidden></option>
+                            <option value="V">Ya (V)</option>
+                            <option value="-">Tidak (-)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Pembasmian Jentik</label>
+                        <select id="i7">
+                            <option value="" disabled selected hidden></option>
+                            <option value="V">Ya (V)</option>
+                            <option value="-">Tidak (-)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Makan Sayur & Buah</label>
+                        <select id="i8">
+                            <option value="" disabled selected hidden></option>
+                            <option value="V">Ya (V)</option>
+                            <option value="-">Tidak (-)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Aktivitas Fisik</label>
+                        <select id="i9">
+                            <option value="" disabled selected hidden></option>
+                            <option value="V">Ya (V)</option>
+                            <option value="-">Tidak (-)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Tidak Merokok di Rumah</label>
+                        <select id="i10">
+                            <option value="" disabled selected hidden></option>
+                            <option value="V">Ya (V)</option>
+                            <option value="-">Tidak (-)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="btn-group">
+                    <button type="button" class="btn-submit" id="btnSimpan" onclick="simpanData()">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- VIEW HALAMAN 2: TABEL LAPORAN DATA -->
+    <div id="viewLaporan" class="page-view">
+        <div class="header-actions no-print">
+            <button type="button" class="btn-export" onclick="exportCSV()">Ekspor CSV</button>
+            <button type="button" class="btn-print" onclick="window.print()">Cetak PDF</button>
+        </div>
+
+        <h2 style="text-align: center;">LAPORAN SURVEY PERILAKU HIDUP BERSIH DAN SEHAT (PHBS) RUMAH TANGGA<br>TAHUN 2026</h2>
+
+        <div class="header-info">
+            <div><span>DESA</span>: <span id="out_desa" class="val-print"></span></div>
+            <div><span>RT</span>: <span id="out_rt" class="val-print"></span></div>
+            <div><span>KECAMATAN</span>: <span id="out_kec" class="val-print"></span></div>
+            <div><span>KABUPATEN</span>: <span id="out_kab" class="val-print"></span></div>
+            <div><span>PROVINSI</span>: <span id="out_prov" class="val-print"></span></div>
+        </div>
+
+        <div class="table-responsive">
+            <table id="tabelLaporan">
+                <thead>
+                    <tr>
+                        <th rowspan="3">No</th>
+                        <th rowspan="3">Nama KK</th>
+                        <th rowspan="3">J.K</th>
+                        <th rowspan="3">Umur</th>
+                        <th rowspan="3">Pekerjaan</th>
+                        <th rowspan="3">Pendidikan</th>
+                        <th rowspan="3">Penghasilan</th>
+                        <th colspan="10">INDIKATOR PHBS RUMAH TANGGA (RT)</th>
+                        <th colspan="2">KLASIFIKASI</th>
+                        <th rowspan="3" class="no-print">Aksi</th>
+                    </tr>
+                    <tr>
+                        <th colspan="3" class="bg-blue">KHUSUS BALITA</th>
+                        <th colspan="7" class="bg-green">UMUM</th>
+                        <th rowspan="2">Ya</th>
+                        <th rowspan="2">Tdk</th>
+                    </tr>
+                    <tr>
+                        <th class="bg-blue">Faskes</th>
+                        <th class="bg-blue">ASI</th>
+                        <th class="bg-blue">Timbang</th>
+                        <th class="bg-green">SAB</th>
+                        <th class="bg-green">Jamban</th>
+                        <th class="bg-green">CTPS</th>
+                        <th class="bg-green">Jentik</th>
+                        <th class="bg-green">Sayur</th>
+                        <th class="bg-green">Fisik</th>
+                        <th class="bg-green">Rokok</th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyLaporan"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- VIEW HALAMAN 3: REKAPAN HASIL DATA -->
+    <div id="viewRekapan" class="page-view">
+        <h2 style="text-align: center; margin-bottom: 25px;">REKAPAN HASIL CAKUPAN SURVEY PHBS TAHUN 2026</h2>
+        
+        <div class="rekap-grid">
+            <!-- Rekap Per Desa -->
+            <div class="rekap-container">
+                <h3>1. Rekapitulasi Cakupan Per Desa</h3>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nama Desa</th>
+                                <th>Total KK</th>
+                                <th>Ber-PHBS (Ya)</th>
+                                <th>Tidak PHBS (-)</th>
+                                <th>% Capaian</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rekapBodyDesa"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Rekap Per Indikator -->
+            <div class="rekap-container">
+                <h3>2. Rekapitulasi Capaian Per Indikator</h3>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Indikator PHBS</th>
+                                <th>Ya (V)</th>
+                                <th>Tidak (-)</th>
+                                <th>N (Khusus Balita)</th>
+                                <th>% Cakupan</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rekapBodyIndikator"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Rekap Karakteristik Demografi -->
+            <div class="rekap-container" style="grid-column: 1 / -1;">
+                <h3>3. Distribusi Karakteristik Demografi Responden</h3>
+                <div class="grid-form" style="grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 15px;">
+                    <div>
+                        <h4 style="margin: 5px 0; color: var(--primary-color);">Berdasarkan J.K</h4>
+                        <table style="font-size: 10px;">
+                            <thead><tr><th>Kategori</th><th>Jumlah</th></tr></thead>
+                            <tbody id="rekapBodyJK"></tbody>
+                        </table>
+                    </div>
+                    <div>
+                        <h4 style="margin: 5px 0; color: var(--primary-color);">Berdasarkan Pekerjaan</h4>
+                        <table style="font-size: 10px;">
+                            <thead><tr><th>Kategori</th><th>Jumlah</th></tr></thead>
+                            <tbody id="rekapBodyPekerjaan"></tbody>
+                        </table>
+                    </div>
+                    <div>
+                        <h4 style="margin: 5px 0; color: var(--primary-color);">Berdasarkan Pendidikan</h4>
+                        <table style="font-size: 10px;">
+                            <thead><tr><th>Kategori</th><th>Jumlah</th></tr></thead>
+                            <tbody id="rekapBodyPendidikan"></tbody>
+                        </table>
+                    </div>
+                    <div>
+                        <h4 style="margin: 5px 0; color: var(--primary-color);">Berdasarkan Penghasilan</h4>
+                        <table style="font-size: 10px;">
+                            <thead><tr><th>Kategori</th><th>Jumlah</th></tr></thead>
+                            <tbody id="rekapBodyPenghasilan"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // CONFIGURASI URL GAS
+        const GAS_URL = "https://script.google.com/macros/s/AKfycbxlFu54sUwZb1_HtWTgtFkvaCJvItlLXbaT_0NpLGY1fxfxk6G-lDgLvJN87ZyGPGuEQw/exec";
+
+        let database = JSON.parse(localStorage.getItem('phbs_data_2026')) || [];
+        let wilayah = JSON.parse(localStorage.getItem('phbs_wilayah_2026')) || { 
+            desa: '', 
+            rt: '', 
+            kec: 'Sampanahan', 
+            kab: 'Kotabaru', 
+            prov: 'Kalimantan selatan' 
+        };
+
+        window.onload = function() {
+            loadWilayah();
+            renderTable();
+        };
+
+        // Fungsi Pemisah View (Halaman Tab)
+        function switchView(viewName) {
+            const viewForm = document.getElementById('viewForm');
+            const viewLaporan = document.getElementById('viewLaporan');
+            const viewRekapan = document.getElementById('viewRekapan');
+            
+            const btnForm = document.getElementById('btnViewForm');
+            const btnLaporan = document.getElementById('btnViewLaporan');
+            const btnRekap = document.getElementById('btnViewRekap');
+
+            // Reset Kelas Active
+            viewForm.classList.remove('active-view');
+            viewLaporan.classList.remove('active-view');
+            viewRekapan.classList.remove('active-view');
+            btnForm.classList.remove('active');
+            btnLaporan.classList.remove('active');
+            btnRekap.classList.remove('active');
+
+            if (viewName === 'form') {
+                viewForm.classList.add('active-view');
+                btnForm.classList.add('active');
+            } else if (viewName === 'laporan') {
+                viewLaporan.classList.add('active-view');
+                btnLaporan.classList.add('active');
+            } else if (viewName === 'rekapan') {
+                viewRekapan.classList.add('active-view');
+                btnRekap.classList.add('active');
+                hitungRekapan(); // Proses kalkulasi saat tab dibuka
+            }
+        }
+
+        function toggleAccordionWilayah() {
+            const acc = document.getElementById('wilayahAccordion');
+            acc.classList.toggle('active');
+        }
+
+        function loadWilayah() {
+            document.getElementById('input_desa').value = wilayah.desa;
+            document.getElementById('input_rt').value = wilayah.rt;
+            document.getElementById('input_kec').value = wilayah.kec;
+            document.getElementById('input_kab').value = wilayah.kab;
+            document.getElementById('input_prov').value = wilayah.prov;
+            updateWilayahDisplay();
+        }
+
+        function updateWilayah() {
+            wilayah = {
+                desa: document.getElementById('input_desa').value,
+                rt: document.getElementById('input_rt').value,
+                kec: document.getElementById('input_kec').value,
+                kab: document.getElementById('input_kab').value,
+                prov: document.getElementById('input_prov').value
+            };
+            localStorage.setItem('phbs_wilayah_2026', JSON.stringify(wilayah));
+            updateWilayahDisplay();
+        }
+
+        function updateWilayahDisplay() {
+            document.getElementById('out_desa').innerText = wilayah.desa || '........................';
+            document.getElementById('out_rt').innerText = wilayah.rt || '........................';
+            document.getElementById('out_kec').innerText = wilayah.kec || '........................';
+            document.getElementById('out_kab').innerText = wilayah.kab || '........................';
+            document.getElementById('out_prov').innerText = wilayah.prov || '........................';
+        }
+
+        function handleBalitaAutoN() {
+            const i1 = document.getElementById('i1').value;
+            if (i1 === 'N') {
+                document.getElementById('i2').value = 'N';
+                document.getElementById('i3').value = 'N';
+            }
+        }
+
+        async function simpanData() {
+            switchView('form');
+
+            // 1. Validasi Data Wilayah
+            const inputDesa = document.getElementById('input_desa');
+            const inputRt = document.getElementById('input_rt');
+
+            if (inputDesa.value === "") {
+                const acc = document.getElementById('wilayahAccordion');
+                if (!acc.classList.contains('active')) { acc.classList.add('active'); }
+                alert("Data Wilayah (Desa) belum dipilih!");
+                inputDesa.focus();
+                return;
+            }
+
+            if (inputRt.value === "") {
+                const acc = document.getElementById('wilayahAccordion');
+                if (!acc.classList.contains('active')) { acc.classList.add('active'); }
+                alert("Data Wilayah (RT) belum dipilih!");
+                inputRt.focus();
+                return;
+            }
+
+            // 2. Validasi Identitas KK
+            const namaElement = document.getElementById('nama_kk');
+            const nama = namaElement.value.trim();
+            const pekerjaanElement = document.getElementById('pekerjaan');
+            const pendidikanElement = document.getElementById('pendidikan');
+            const penghasilanElement = document.getElementById('penghasilan');
+            const editIndex = parseInt(document.getElementById('editIndex').value);
+
+            if (!nama) { 
+                alert("Nama KK tidak boleh kosong!"); 
+                namaElement.focus();
+                return; 
+            }
+            if (pekerjaanElement.value === "") {
+                alert("Pekerjaan belum dipilih!");
+                pekerjaanElement.focus();
+                return;
+            }
+            if (pendidikanElement.value === "") {
+                alert("Pendidikan belum dipilih!");
+                pendidikanElement.focus();
+                return;
+            }
+            if (penghasilanElement.value === "") {
+                alert("Penghasilan belum dipilih!");
+                penghasilanElement.focus();
+                return;
+            }
+            
+            // 3. Validasi Indikator PHBS
+            for(let x=1; x<=10; x++) {
+                const indElement = document.getElementById('i'+x);
+                if (indElement.value === "") {
+                    alert("Indikator PHBS nomor " + x + " belum diisi!");
+                    indElement.focus();
+                    return;
+                }
+            }
+
+            const msg = editIndex === -1 ? "Tambah data baru?" : "Simpan perubahan data?";
+            if (!confirm(msg)) return;
+
+            const indicators = [];
+            for(let x=1; x<=10; x++) indicators.push(document.getElementById('i'+x).value);
+
+            let berPhbs = indicators.includes('-') ? '-' : 'Ya';
+            let tdkPhbs = berPhbs === 'Ya' ? '-' : 'Ya';
+
+            const dataEntry = {
+                nama,
+                jk: document.getElementById('jk').value,
+                umur: document.getElementById('umur').value,
+                pekerjaan: pekerjaanElement.value || '-',
+                pendidikan: pendidikanElement.value || '-',
+                penghasilan: penghasilanElement.value || '-',
+                indicators,
+                berPhbs,
+                tdkPhbs,
+                desa: inputDesa.value // Menyimpan relasi desa untuk validasi komparasi rekapan
+            };
+
+            const btn = document.getElementById('btnSimpan');
+            btn.disabled = true;
+            btn.innerText = "Mengirim...";
+
+            if (typeof google !== 'undefined' && google.script && google.script.run) {
+                google.script.run.withSuccessHandler(function(response) {
+                    if (response.success) {
+                        finalizeSave(dataEntry, editIndex);
+                        alert(response.message);
+                    } else {
+                        alert("Gagal menyimpan: " + response.message);
+                        btn.disabled = false;
+                        btn.innerText = editIndex === -1 ? "Simpan" : "Simpan Perubahan";
+                    }
+                }).simpanKeSheet(dataEntry, wilayah);
+            } else {
+                try {
+                    const response = await fetch(GAS_URL, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        cache: 'no-cache',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ data: dataEntry, wilayah: wilayah })
+                    });
+                    finalizeSave(dataEntry, editIndex);
+                    alert("Data terkirim ke Server (URL GAS).");
+                } catch (error) {
+                    console.error("Fetch error:", error);
+                    alert("Gagal terhubung ke URL GAS. Data hanya disimpan lokal.");
+                    finalizeSave(dataEntry, editIndex);
+                }
+                btn.disabled = false;
+            }
+        }
+
+        function finalizeSave(dataEntry, editIndex) {
+            const btn = document.getElementById('btnSimpan');
+            if (editIndex === -1) {
+                database.push(dataEntry);
+            } else {
+                database[editIndex] = dataEntry;
+            }
+            
+            saveToLocal();
+            renderTable();
+            
+            const curDesa = document.getElementById('input_desa').value;
+            const curRT = document.getElementById('input_rt').value;
+            const curKec = document.getElementById('input_kec').value;
+            const curKab = document.getElementById('input_kab').value;
+            const curProv = document.getElementById('input_prov').value;
+
+            document.getElementById('phbsForm').reset();
+            
+            document.getElementById('input_desa').value = curDesa;
+            document.getElementById('input_rt').value = curRT;
+            document.getElementById('input_kec').value = curKec;
+            document.getElementById('input_kab').value = curKab;
+            document.getElementById('input_prov').value = curProv;
+            loadWilayah(); 
+            
+            document.getElementById('editIndex').value = "-1";
+            btn.disabled = false;
+            btn.innerText = "Simpan";
+            btn.style.backgroundColor = "var(--secondary-color)";
+
+            switchView('laporan');
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('tbodyLaporan');
+            tbody.innerHTML = '';
+            let countYa = 0;
+
+            database.forEach((data, index) => {
+                if (data.berPhbs === 'Ya') countYa++;
+                
+                const row = `<tr>
+                    <td>${index + 1}</td>
+                    <td class="text-left">${data.nama}</td>
+                    <td>${data.jk}</td>
+                    <td>${data.umur}</td>
+                    <td>${data.pekerjaan}</td>
+                    <td>${data.pendidikan}</td>
+                    <td>${data.penghasilan}</td>
+                    ${data.indicators.map(ind => `<td>${ind}</td>`).join('')}
+                    <td>${data.berPhbs}</td>
+                    <td>${data.tdkPhbs}</td>
+                    <td class="no-print">
+                        <button class="btn-action btn-edit" onclick="editData(${index})">Edit</button>
+                        <button class="btn-action btn-delete" onclick="hapusData(${index})">Hapus</button>
+                    </td>
+                </tr>`;
+                tbody.innerHTML += row;
+            });
+
+            const total = database.length;
+            const persenYa = total > 0 ? ((countYa / total) * 100).toFixed(1) : 0;
+            const persenTidak = total > 0 ? (100 - persenYa).toFixed(1) : 0;
+
+            document.getElementById('statTotal').innerText = total;
+            document.getElementById('statYa').innerText = persenYa + "%";
+            document.getElementById('statTidak').innerText = persenTidak + "%";
+        }
+
+        // FUNGSI UTAMA HITUNG REKAPAN HASIL SURVEY
+        function hitungRekapan() {
+            // list standar master data
+            const daftarDesa = ["Sampanahan Hilir", "Sampanahan Hulu", "Suka Maju", "Banjarsari"];
+            const namaIndikator = [
+                "Persalinan Faskes (I1)", "ASI Eksklusif (I2)", "Timbang Balita (I3)",
+                "Air Bersih / SAB (I4)", "Jaga Sehat / Jamban (I5)", "Cuci Tangan / CTPS (I6)",
+                "Pembasmian Jentik (I7)", "Makan Sayur & Buah (I8)", "Aktivitas Fisik (I9)",
+                "Tidak Merokok di Rumah (I10)"
+            ];
+
+            // 1. Rekap Desa
+            const rekapBodyDesa = document.getElementById('rekapBodyDesa');
+            rekapBodyDesa.innerHTML = '';
+            
+            daftarDesa.forEach(d => {
+                const dataDesa = database.filter(item => item.desa === d);
+                const total = dataDesa.length;
+                const ya = dataDesa.filter(item => item.berPhbs === 'Ya').length;
+                const tidak = total - ya;
+                const persen = total > 0 ? ((ya / total) * 100).toFixed(1) : '0.0';
+                
+                rekapBodyDesa.innerHTML += `<tr>
+                    <td class="text-left"><b>${d}</b></td>
+                    <td>${total}</td>
+                    <td>${ya}</td>
+                    <td>${tidak}</td>
+                    <td><b>${persen}%</b></td>
+                </tr>`;
+            });
+
+            // 2. Rekap Indikator
+            const rekapBodyIndikator = document.getElementById('rekapBodyIndikator');
+            rekapBodyIndikator.innerHTML = '';
+
+            for (let i = 0; i < 10; i++) {
+                let countV = 0, countMin = 0, countN = 0;
+                
+                database.forEach(entry => {
+                    const val = entry.indicators[i];
+                    if (val === 'V') countV++;
+                    else if (val === '-') countMin++;
+                    else if (val === 'N') countN++;
+                });
+
+                const totalValid = database.length - countN;
+                const persen = totalValid > 0 ? ((countV / totalValid) * 100).toFixed(1) : '0.0';
+
+                rekapBodyIndikator.innerHTML += `<tr>
+                    <td class="text-left">${namaIndikator[i]}</td>
+                    <td style="color:var(--secondary-color); font-weight:bold;">${countV}</td>
+                    <td style="color:var(--danger-color); font-weight:bold;">${countMin}</td>
+                    <td>${countN}</td>
+                    <td><b>${persen}%</b></td>
+                </tr>`;
+            }
+
+            // 3. Rekap Karakteristik Demografi
+            const objekDemografi = {
+                jk: {}, pekerjaan: {}, pendidikan: {}, penghasilan: {}
+            };
+
+            database.forEach(item => {
+                objekDemografi.jk[item.jk] = (objekDemografi.jk[item.jk] || 0) + 1;
+                objekDemografi.pekerjaan[item.pekerjaan] = (objekDemografi.pekerjaan[item.pekerjaan] || 0) + 1;
+                objekDemografi.pendidikan[item.pendidikan] = (objekDemografi.pendidikan[item.pendidikan] || 0) + 1;
+                objekDemografi.penghasilan[item.penghasilan] = (objekDemografi.penghasilan[item.penghasilan] || 0) + 1;
+            });
+
+            renderMasingDemografi('rekapBodyJK', objekDemografi.jk);
+            renderMasingDemografi('rekapBodyPekerjaan', objekDemografi.pekerjaan);
+            renderMasingDemografi('rekapBodyPendidikan', objekDemografi.pendidikan);
+            renderMasingDemografi('rekapBodyPenghasilan', objekDemografi.penghasilan);
+        }
+
+        function renderMasingDemografi(elementId, dataObj) {
+            const tbody = document.getElementById(elementId);
+            tbody.innerHTML = '';
+            const keys = Object.keys(dataObj);
+            
+            if(keys.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="2">- Kosong -</td></tr>';
+                return;
+            }
+            
+            keys.forEach(key => {
+                let alias = key;
+                if(key === 'L') alias = 'Laki-laki';
+                if(key === 'P') alias = 'Perempuan';
+                tbody.innerHTML += `<tr><td class="text-left">${alias}</td><td><b>${dataObj[key]}</b></td></tr>`;
+            });
+        }
+
+        function editData(index) {
+            const data = database[index];
+            switchView('form');
+
+            document.getElementById('nama_kk').value = data.nama;
+            document.getElementById('jk').value = data.jk;
+            document.getElementById('umur').value = data.umur;
+            document.getElementById('pekerjaan').value = data.pekerjaan === '-' ? "" : data.pekerjaan;
+            document.getElementById('pendidikan').value = data.pendidikan === '-' ? "" : data.pendidikan;
+            document.getElementById('penghasilan').value = data.penghasilan === '-' ? "" : data.penghasilan;
+            
+            if (data.desa) {
+                document.getElementById('input_desa').value = data.desa;
+                updateWilayah();
+            }
+
+            data.indicators.forEach((val, i) => {
+                document.getElementById('i' + (i+1)).value = val;
+            });
+
+            document.getElementById('editIndex').value = index;
+            document.getElementById('btnSimpan').innerText = "Simpan Perubahan";
+            document.getElementById('btnSimpan').style.backgroundColor = "#f39c12";
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function hapusData(index) {
+            if (confirm("Apakah Anda yakin ingin menghapus data ini?")) {
+                database.splice(index, 1);
+                saveToLocal();
+                renderTable();
+            }
+        }
+
+        function saveToLocal() {
+            localStorage.setItem('phbs_data_2026', JSON.stringify(database));
+        }
+
+        function exportCSV() {
+            if (database.length === 0) { alert("Data kosong!"); return; }
+            let csv = "Laporan Survey PHBS 2026\n";
+            csv += `Desa: ${wilayah.desa}, RT: ${wilayah.rt}, Kec: ${wilayah.kec}, Kab: ${wilayah.kab}, Prov: ${wilayah.prov}\n\n`;
+            csv += "No,Nama KK,JK,Umur,Pekerjaan,Pendidikan,Penghasilan,I1,I2,I3,I4,I5,I6,I7,I8,I9,I10,Ber-PHBS,Tidak PHBS\n";
+            database.forEach((d, i) => {
+                csv += `${i+1},${d.nama},${d.jk},${d.umur},${d.pekerjaan},${d.pendidikan},${d.penghasilan},${d.indicators.join(',')},${d.berPhbs},${d.tdkPhbs}\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.setAttribute('href', url);
+            a.setAttribute('download', 'Laporan_PHBS_2026.csv');
+            a.click();
+        }
+    </script>
+</body>
+</html>
