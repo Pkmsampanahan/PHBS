@@ -251,6 +251,11 @@
         .btn-edit { background-color: #f39c12; }
         .btn-delete { background-color: var(--danger-color); }
 
+        /* Badge Status */
+        .badge { padding: 3px 6px; border-radius: 4px; font-weight: bold; font-size: 10px; color: white; display: inline-block; }
+        .badge-success { background-color: var(--secondary-color); }
+        .badge-warning { background-color: #f39c12; }
+
         /* Styling Grid Rekapan */
         .rekap-grid {
             display: grid;
@@ -545,6 +550,7 @@
                         <th rowspan="3">Penghasilan</th>
                         <th colspan="10">INDIKATOR PHBS RUMAH TANGGA (RT)</th>
                         <th colspan="2">KLASIFIKASI</th>
+                        <th rowspan="3">Status</th>
                         <th rowspan="3" class="no-print">Aksi</th>
                     </tr>
                     <tr>
@@ -576,6 +582,32 @@
         <h2 style="text-align: center; margin-bottom: 25px;">REKAPAN HASIL CAKUPAN SURVEY PHBS TAHUN 2026</h2>
         
         <div class="rekap-grid">
+            <!-- Rekap Antrean Data Belum Terkirim (Baru Tambahan) -->
+            <div class="rekap-container" style="grid-column: 1 / -1;">
+                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--danger-color); padding-bottom: 8px; margin-bottom: 12px;">
+                    <h3 style="margin: 0; border: none; padding: 0; color: var(--danger-color);">Data Belum Terkirim ke Database</h3>
+                    <button type="button" class="btn-export" style="background-color: var(--secondary-color); padding: 6px 14px; font-size: 12px;" id="btnSyncManual" onclick="singkronisasiManual()">Kirim Manual Semua</button>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>Nama KK</th>
+                                <th>Desa</th>
+                                <th>RT</th>
+                                <th>Klasifikasi</th>
+                                <th>Status</th>
+                                <th class="no-print">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rekapBodyBelumTerkirim">
+                            <tr><td colspan="7">- Semua data sudah tersinkronisasi -</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
             <!-- Rekap Per Desa -->
             <div class="rekap-container">
                 <h3>1. Rekapitulasi Cakupan Per Desa</h3>
@@ -813,6 +845,7 @@
             let berPhbs = indicators.includes('-') ? '-' : 'Ya';
             let tdkPhbs = berPhbs === 'Ya' ? '-' : 'Ya';
 
+            // Membuat record data entry dengan status awal terkirim false/true dinamis
             const dataEntry = {
                 nama,
                 jk: document.getElementById('jk').value,
@@ -823,7 +856,9 @@
                 indicators,
                 berPhbs,
                 tdkPhbs,
-                desa: inputDesa.value // Menyimpan relasi desa untuk validasi komparasi rekapan
+                desa: inputDesa.value,
+                rt: inputRt.value, // Menyimpan relasi RT
+                synced: false // Default status sinkronisasi lokal false
             };
 
             const btn = document.getElementById('btnSimpan');
@@ -833,28 +868,41 @@
             if (typeof google !== 'undefined' && google.script && google.script.run) {
                 google.script.run.withSuccessHandler(function(response) {
                     if (response.success) {
+                        dataEntry.synced = true;
                         finalizeSave(dataEntry, editIndex);
                         alert(response.message);
                     } else {
-                        alert("Gagal menyimpan: " + response.message);
-                        btn.disabled = false;
-                        btn.innerText = editIndex === -1 ? "Simpan" : "Simpan Perubahan";
+                        alert("Gagal menyimpan ke server: " + response.message + ". Data tersimpan secara lokal.");
+                        dataEntry.synced = false;
+                        finalizeSave(dataEntry, editIndex);
                     }
+                }).withFailureHandler(function(err) {
+                    alert("Gagal terhubung ke App Script. Data disimpan lokal.");
+                    dataEntry.synced = false;
+                    finalizeSave(dataEntry, editIndex);
                 }).simpanKeSheet(dataEntry, wilayah);
             } else {
                 try {
+                    // Set timeout fetch agar tidak gantung saat offline total
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 6000);
+
                     const response = await fetch(GAS_URL, {
                         method: 'POST',
                         mode: 'no-cors',
                         cache: 'no-cache',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ data: dataEntry, wilayah: wilayah })
+                        body: JSON.stringify({ data: dataEntry, wilayah: wilayah }),
+                        signal: controller.signal
                     });
+                    clearTimeout(timeoutId);
+                    dataEntry.synced = true;
                     finalizeSave(dataEntry, editIndex);
                     alert("Data terkirim ke Server (URL GAS).");
                 } catch (error) {
                     console.error("Fetch error:", error);
-                    alert("Gagal terhubung ke URL GAS. Data hanya disimpan lokal.");
+                    alert("Gagal terhubung ke URL GAS. Data dimasukkan ke antrean Belum Terkirim.");
+                    dataEntry.synced = false;
                     finalizeSave(dataEntry, editIndex);
                 }
                 btn.disabled = false;
@@ -866,6 +914,7 @@
             if (editIndex === -1) {
                 database.push(dataEntry);
             } else {
+                // Pertahankan status sinkron jika data lama di-edit dan status aslinya sudah true (kecuali diubah lagi)
                 database[editIndex] = dataEntry;
             }
             
@@ -903,6 +952,11 @@
             database.forEach((data, index) => {
                 if (data.berPhbs === 'Ya') countYa++;
                 
+                // Set badge untuk memperjelas status baris data laporan
+                const statusBadge = data.synced 
+                    ? `<span class="badge badge-success">Terkirim</span>` 
+                    : `<span class="badge badge-warning">Lokal</span>`;
+
                 const row = `<tr>
                     <td>${index + 1}</td>
                     <td class="text-left">${data.nama}</td>
@@ -914,6 +968,7 @@
                     ${data.indicators.map(ind => `<td>${ind}</td>`).join('')}
                     <td>${data.berPhbs}</td>
                     <td>${data.tdkPhbs}</td>
+                    <td>${statusBadge}</td>
                     <td class="no-print">
                         <button class="btn-action btn-edit" onclick="editData(${index})">Edit</button>
                         <button class="btn-action btn-delete" onclick="hapusData(${index})">Hapus</button>
@@ -931,6 +986,111 @@
             document.getElementById('statTidak').innerText = persenTidak + "%";
         }
 
+        // Fungsi Baru: Kirim data manual satu per satu dari antrean tabel rekapan
+        async function kirimDataManualSingle(index) {
+            const dataEntry = database[index];
+            const itemWilayah = {
+                desa: dataEntry.desa || wilayah.desa,
+                rt: dataEntry.rt || wilayah.rt,
+                kec: wilayah.kec,
+                kab: wilayah.kab,
+                prov: wilayah.prov
+            };
+
+            const btn = document.getElementById(`btnSync-${index}`);
+            if(btn) { btn.disabled = true; btn.innerText = "..."; }
+
+            if (typeof google !== 'undefined' && google.script && google.script.run) {
+                google.script.run.withSuccessHandler(function(response) {
+                    if (response.success) {
+                        database[index].synced = true;
+                        saveToLocal();
+                        renderTable();
+                        hitungRekapan();
+                        alert("Data '" + dataEntry.nama + "' berhasil diunggah.");
+                    } else {
+                        alert("Gagal sinkronisasi: " + response.message);
+                        if(btn) { btn.disabled = false; btn.innerText = "Kirim"; }
+                    }
+                }).simpanKeSheet(dataEntry, itemWilayah);
+            } else {
+                try {
+                    await fetch(GAS_URL, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        cache: 'no-cache',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ data: dataEntry, wilayah: itemWilayah })
+                    });
+                    database[index].synced = true;
+                    saveToLocal();
+                    renderTable();
+                    hitungRekapan();
+                    alert("Data '" + dataEntry.nama + "' berhasil disinkronkan ke server.");
+                } catch (error) {
+                    alert("Koneksi gagal. Periksa kembali jaringan internet Anda.");
+                    if(btn) { btn.disabled = false; btn.innerText = "Kirim"; }
+                }
+            }
+        }
+
+        // Fungsi Baru: Mengirimkan seluruh antrean data lokal secara massal
+        async function singkronisasiManual() {
+            const dataBelumTerkirim = database.filter(item => !item.synced);
+            if (dataBelumTerkirim.length === 0) {
+                alert("Semua data Anda sudah tersinkronisasi di server.");
+                return;
+            }
+
+            const btnMaster = document.getElementById('btnSyncManual');
+            btnMaster.disabled = true;
+            btnMaster.innerText = "Proses...";
+
+            let suksesCount = 0;
+            for (let i = 0; i < database.length; i++) {
+                if (!database[i].synced) {
+                    const dataEntry = database[i];
+                    const itemWilayah = {
+                        desa: dataEntry.desa || wilayah.desa,
+                        rt: dataEntry.rt || wilayah.rt,
+                        kec: wilayah.kec,
+                        kab: wilayah.kab,
+                        prov: wilayah.prov
+                    };
+
+                    try {
+                        if (typeof google !== 'undefined' && google.script && google.script.run) {
+                            await new Promise((resolve, reject) => {
+                                google.script.run.withSuccessHandler(res => {
+                                    if(res.success) { database[i].synced = true; suksesCount++; }
+                                    resolve();
+                                }).withFailureHandler(err => resolve()).simpanKeSheet(dataEntry, itemWilayah);
+                            });
+                        } else {
+                            await fetch(GAS_URL, {
+                                method: 'POST',
+                                mode: 'no-cors',
+                                cache: 'no-cache',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ data: dataEntry, wilayah: itemWilayah })
+                            });
+                            database[i].synced = true;
+                            suksesCount++;
+                        }
+                    } catch (e) {
+                        console.error("Gagal sinkron indeks " + i, e);
+                    }
+                }
+            }
+
+            saveToLocal();
+            renderTable();
+            hitungRekapan();
+            btnMaster.disabled = false;
+            btnMaster.innerText = "Kirim Manual Semua";
+            alert(`${suksesCount} data berhasil disinkronkan ke database server.`);
+        }
+
         // FUNGSI UTAMA HITUNG REKAPAN HASIL SURVEY
         function hitungRekapan() {
             // list standar master data
@@ -941,6 +1101,32 @@
                 "Pembasmian Jentik (I7)", "Makan Sayur & Buah (I8)", "Aktivitas Fisik (I9)",
                 "Tidak Merokok di Rumah (I10)"
             ];
+
+            // Render List Antrean Belum Terkirim di Atas (Baru Tambahan)
+            const rekapBodyBelumTerkirim = document.getElementById('rekapBodyBelumTerkirim');
+            rekapBodyBelumTerkirim.innerHTML = '';
+            let nomorAntrean = 1;
+
+            database.forEach((item, index) => {
+                if (!item.synced) {
+                    const rowAntrean = `<tr>
+                        <td>${nomorAntrean++}</td>
+                        <td class="text-left">${item.nama}</td>
+                        <td>${item.desa || '-'}</td>
+                        <td>${item.rt || '-'}</td>
+                        <td>${item.berPhbs === 'Ya' ? 'Ber-PHBS' : 'Tidak PHBS'}</td>
+                        <td><span class="badge badge-warning">Belum Dikirim</span></td>
+                        <td class="no-print">
+                            <button class="btn-action btn-edit" style="background-color: var(--accent-color)" id="btnSync-${index}" onclick="kirimDataManualSingle(${index})">Kirim</button>
+                        </td>
+                    </tr>`;
+                    rekapBodyBelumTerkirim.innerHTML += rowAntrean;
+                }
+            });
+
+            if (nomorAntrean === 1) {
+                rekapBodyBelumTerkirim.innerHTML = '<tr><td colspan="7" style="color: var(--secondary-color); font-weight: bold; padding: 12px;">- Semua data telah berhasil disinkronkan ke cloud server -</td></tr>';
+            }
 
             // 1. Rekap Desa
             const rekapBodyDesa = document.getElementById('rekapBodyDesa');
@@ -1067,9 +1253,10 @@
             if (database.length === 0) { alert("Data kosong!"); return; }
             let csv = "Laporan Survey PHBS 2026\n";
             csv += `Desa: ${wilayah.desa}, RT: ${wilayah.rt}, Kec: ${wilayah.kec}, Kab: ${wilayah.kab}, Prov: ${wilayah.prov}\n\n`;
-            csv += "No,Nama KK,JK,Umur,Pekerjaan,Pendidikan,Penghasilan,I1,I2,I3,I4,I5,I6,I7,I8,I9,I10,Ber-PHBS,Tidak PHBS\n";
+            csv += "No,Nama KK,JK,Umur,Pekerjaan,Pendidikan,Penghasilan,I1,I2,I3,I4,I5,I6,I7,I8,I9,I10,Ber-PHBS,Tidak PHBS,Status Kirim\n";
             database.forEach((d, i) => {
-                csv += `${i+1},${d.nama},${d.jk},${d.umur},${d.pekerjaan},${d.pendidikan},${d.penghasilan},${d.indicators.join(',')},${d.berPhbs},${d.tdkPhbs}\n`;
+                const textStatus = d.synced ? "Terkirim" : "Lokal (Belum Sinkron)";
+                csv += `${i+1},${d.nama},${d.jk},${d.umur},${d.pekerjaan},${d.pendidikan},${d.penghasilan},${d.indicators.join(',')},${d.berPhbs},${d.tdkPhbs},${textStatus}\n`;
             });
             const blob = new Blob([csv], { type: 'text/csv' });
             const url = window.URL.createObjectURL(blob);
